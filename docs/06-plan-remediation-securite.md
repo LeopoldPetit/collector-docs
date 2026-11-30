@@ -39,6 +39,8 @@ Le binaire Trivy n'est pas installé localement. Pour finaliser ce tableau : lan
 
 ## 3. Analyse des tests de charge
 
+Ces résultats sont antérieurs aux limitations de débit et à la pagination désormais implémentées dans le code. Il reste à redéployer et relancer k6 pour mesurer leur effet.
+
 | Indicateur | Résultat | Seuil | Lecture |
 |---|---|---|---|
 | p95 `GET /articles` | 466 ms | < 500 ms | Proche du seuil. Marge faible. |
@@ -87,7 +89,9 @@ Priorité : P1 = à traiter avant la mise en production, P2 = à traiter ensuite
 |---|---|---|---|
 | Compléter le tableau Trivy (section 2.2) | Lead Developer | Avant soutenance | À faire |
 | Revue et validation du plan | Lead Developer | Semaine 5 | À faire |
-| Actions P1 | Équipe | Avant mise en production | Non démarré |
+| Limitation de débit de l'API | Lead Developer | Avant mise en production | Implémentée dans le code, tests passés ; déploiement restant |
+| Pagination du catalogue API et frontend | Lead Developer | Avant mise en production | Implémentée, tests passés ; déploiement et nouvelle mesure k6 restants |
+| Autres actions P1 | Équipe | Avant mise en production | Non démarrées |
 | Actions P2 | Équipe | Après P1 | Non démarré |
 
 Le plan de formation associé est décrit dans la [cartographie des compétences](03-competences-formation.md).
