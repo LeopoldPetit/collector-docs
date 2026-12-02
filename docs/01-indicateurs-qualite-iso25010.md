@@ -10,22 +10,22 @@ Les valeurs ci-dessous sont mesurées sur les branches de travail courantes :
 
 ## 1. Synthèse
 
-| # | Indicateur | Caractéristique ISO 25010 | Seuil | Valeur mesurée | Statut |
-|---|---|---|---|---|---|
-| 1 | Couverture de tests (%) | Fiabilité, Maintenabilité | API : statements 85, branches 60, functions 80, lines 85 | API : statements 88,23 ; branches 66,66 ; functions 81,48 ; lines 86,95 | Respecté (API) |
-| 2 | Dette technique, duplication, complexité | Maintenabilité | Quality Gate SonarCloud | Quality Gate passé sur les PR API #10 et worker #3 | Respecté, métriques détaillées à reporter |
-| 3 | Temps de réponse API p95 sous charge | Efficacité de performance, Fiabilité | GET < 500 ms, POST < 800 ms | GET 466 ms, POST 679 ms, 0 % d'erreur | Respecté |
-| 4 | Vulnérabilités par sévérité (dépendances + image) | Sécurité | 0 critique, 0 haute (bloquant CI) | `npm audit --omit=dev` : 0 vulnérabilité sur les trois services | Respecté côté dépendances npm, scan Trivy à reporter depuis la CI |
+| #   | Indicateur                                        | Caractéristique ISO 25010            | Seuil                                                    | Valeur mesurée                                                          | Statut                                                            |
+| --- | ------------------------------------------------- | ------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1   | Couverture de tests (%)                           | Fiabilité, Maintenabilité            | API : statements 85, branches 60, functions 80, lines 85 | API : statements 88,23 ; branches 66,66 ; functions 81,48 ; lines 86,95 | Respecté (API)                                                    |
+| 2   | Dette technique, duplication, complexité          | Maintenabilité                       | Quality Gate SonarCloud                                  | Quality Gate passé sur les PR API #10 et worker #3                      | Respecté, métriques détaillées à reporter                         |
+| 3   | Temps de réponse API p95 sous charge              | Efficacité de performance, Fiabilité | GET < 500 ms, POST < 800 ms                              | GET 466 ms, POST 679 ms, 0 % d'erreur                                   | Respecté                                                          |
+| 4   | Vulnérabilités par sévérité (dépendances + image) | Sécurité                             | 0 critique, 0 haute (bloquant CI)                        | `npm audit --omit=dev` : 0 vulnérabilité sur les trois services         | Respecté côté dépendances npm, scan Trivy à reporter depuis la CI |
 
 ## 2. Indicateur 1 — Couverture de tests
 
 Mesure réalisée avec `npx jest --coverage` (API et worker) et `vitest run --coverage` (frontend).
 
-| Service | Tests | Statements | Branches | Functions | Lines | Seuil bloquant |
-|---|---|---|---|---|---|---|
-| `collector-catalog-api` | 22 (2 suites) | 88,23 % (165/187) | 66,66 % (22/33) | 81,48 % (22/27) | 86,95 % (140/161) | Oui (Jest) |
-| `collector-moderation-worker` | 12 (2 suites) | 59,34 % (54/91) | 72,72 % (16/22) | 76,92 % (10/13) | 63,63 % (49/77) | Non |
-| `collector-frontend` | 17 (5 fichiers) | 83,13 % (355/427) | 87,62 % (85/97) | 62,50 % (15/24) | 83,13 % (355/427) | Non |
+| Service                       | Tests           | Statements        | Branches        | Functions       | Lines             | Seuil bloquant |
+| ----------------------------- | --------------- | ----------------- | --------------- | --------------- | ----------------- | -------------- |
+| `collector-catalog-api`       | 22 (2 suites)   | 88,23 % (165/187) | 66,66 % (22/33) | 81,48 % (22/27) | 86,95 % (140/161) | Oui (Jest)     |
+| `collector-moderation-worker` | 12 (2 suites)   | 59,34 % (54/91)   | 72,72 % (16/22) | 76,92 % (10/13) | 63,63 % (49/77)   | Non            |
+| `collector-frontend`          | 17 (5 fichiers) | 83,13 % (355/427) | 87,62 % (85/97) | 62,50 % (15/24) | 83,13 % (355/427) | Non            |
 
 Lecture :
 
@@ -43,10 +43,10 @@ Lecture :
 
 Test de charge k6 v2.3.0 sur le script `collector-infra/load-tests/articles.js`, cluster Minikube, via l'Ingress.
 
-| Scénario | VUs | Endpoint | p95 mesuré | Seuil | Erreurs |
-|---|---|---|---|---|---|
-| `get_articles` | 20 | `GET /articles` | 466 ms | < 500 ms | 0 % |
-| `post_articles` | 5 | `POST /articles` | 679 ms | < 800 ms | 0 % |
+| Scénario        | VUs | Endpoint         | p95 mesuré | Seuil    | Erreurs |
+| --------------- | --- | ---------------- | ---------- | -------- | ------- |
+| `get_articles`  | 20  | `GET /articles`  | 466 ms     | < 500 ms | 0 %     |
+| `post_articles` | 5   | `POST /articles` | 679 ms     | < 800 ms | 0 %     |
 
 Bilan : 9 173 requêtes, environ 83 requêtes par seconde, 0 % d'erreur. Environ 1 730 brouillons ont été créés pendant le test.
 
