@@ -1,5 +1,7 @@
 # Plan de remédiation sécurité (phase 3) — Collector.shop
 
+> **Actualisation du 2 décembre 2026 :** les sections 1 à 6 ci-dessous sont conservées comme historique et ne font pas autorité sur l'état courant. En particulier, la pagination et le rate limiting sont implémentés, les seuils de couverture existent aussi pour le worker et le frontend, et External Secrets avec GCP Secret Manager est configuré. Les chiffres de sécurité et de charge doivent être réactualisés. Le [plan priorisé vérifié](07-revue-projet-et-evaluation.md#5-plan-daction-priorisé) remplace les statuts et priorités ci-dessous.
+
 Ce plan est rédigé à partir des résultats des tests de charge (Étape 10), des audits de dépendances et des scans de la CI. Chaque action est priorisée et justifiée par son risque métier.
 
 Statut du document : **version provisoire**. Le rapport Trivy complet n'est pas encore relu en local (voir section 2.2). Il doit être complété avant la soutenance.

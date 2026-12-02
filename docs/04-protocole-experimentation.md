@@ -1,5 +1,7 @@
 # Protocole d'expérimentation bac à sable — RabbitMQ, Keycloak, Minikube
 
+> Ces résultats sont historiques et ne sont pas accompagnés ici des journaux, dates et versions permettant de les reproduire exactement. Le scénario A ne démontre ni l'absence générale de perte ni la fiabilité en cas de panne pendant le traitement : les consommateurs actuels utilisent l'acquittement automatique par défaut. Voir la [revue](07-revue-projet-et-evaluation.md).
+
 Ce document décrit les expérimentations menées dans un environnement de bac à sable avant d'intégrer les briques au POC. Pour chaque expérimentation : l'hypothèse, le protocole, le résultat observé et la décision prise.
 
 Environnement : macOS, Docker Desktop, `collector-infra/docker-compose.yml` (PostgreSQL, RabbitMQ, Keycloak, Vault) pour le développement local, puis Minikube avec le driver Docker pour le déploiement Kubernetes.
@@ -8,7 +10,7 @@ Environnement : macOS, Docker Desktop, `collector-infra/docker-compose.yml` (Pos
 
 ### 1.1 Hypothèse
 
-Un article soumis pendant que le worker de modération est arrêté reste en file et est traité à son redémarrage. Aucun message n'est perdu.
+Un article soumis pendant que le worker de modération est arrêté reste en file et est traité à son redémarrage. Cette expérience seule ne prouve pas l'absence de perte dans tous les cas de panne.
 
 ### 1.2 Protocole
 

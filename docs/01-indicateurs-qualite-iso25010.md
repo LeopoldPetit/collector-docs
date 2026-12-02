@@ -1,47 +1,47 @@
 # Indicateurs qualité ISO 25010 — Collector.shop
 
-Ce document présente les quatre indicateurs retenus pour piloter la qualité du POC, leur seuil, leur valeur mesurée et la justification anti dette technique.
+Ce document présente les quatre indicateurs retenus pour piloter la qualité du POC. Les valeurs sont des mesures locales ou historiques, pas des résultats CI courants ; voir la [revue](07-revue-projet-et-evaluation.md) pour les révisions et limites.
 
 Les valeurs ci-dessous sont mesurées sur les branches de travail courantes :
 
-- `collector-catalog-api` : `feature/quality-gates` (commit `1523bc5`)
-- `collector-moderation-worker` : `feature/quality-gates` (commit `e32695e`)
-- `collector-frontend` : `feature/seller-article-status` (commit `b64bf30`)
+- `collector-catalog-api` : `edbcb5b`
+- `collector-moderation-worker` : `27ec719`
+- `collector-frontend` : `f83cdb5`
 
 ## 1. Synthèse
 
-| #   | Indicateur                                        | Caractéristique ISO 25010            | Seuil                                                    | Valeur mesurée                                                          | Statut                                                            |
-| --- | ------------------------------------------------- | ------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1   | Couverture de tests (%)                           | Fiabilité, Maintenabilité            | API : statements 85, branches 60, functions 80, lines 85 | API : statements 88,23 ; branches 66,66 ; functions 81,48 ; lines 86,95 | Respecté (API)                                                    |
-| 2   | Dette technique, duplication, complexité          | Maintenabilité                       | Quality Gate SonarCloud                                  | Quality Gate passé sur les PR API #10 et worker #3                      | Respecté, métriques détaillées à reporter                         |
-| 3   | Temps de réponse API p95 sous charge              | Efficacité de performance, Fiabilité | GET < 500 ms, POST < 800 ms                              | GET 466 ms, POST 679 ms, 0 % d'erreur                                   | Respecté                                                          |
-| 4   | Vulnérabilités par sévérité (dépendances + image) | Sécurité                             | 0 critique, 0 haute (bloquant CI)                        | `npm audit --omit=dev` : 0 vulnérabilité sur les trois services         | Respecté côté dépendances npm, scan Trivy à reporter depuis la CI |
+| #   | Indicateur                                        | Caractéristique ISO 25010            | Seuil                           | Valeur mesurée                                                   | Statut                                               |
+| --- | ------------------------------------------------- | ------------------------------------ | ------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| 1   | Couverture de tests (%)                           | Fiabilité, Maintenabilité            | Seuils propres à chaque service | API : 88,73 % statements ; worker : 59,34 % ; frontend : 83,55 % | Seuils locaux respectés                              |
+| 2   | Dette technique, duplication, complexité          | Maintenabilité                       | Quality Gate SonarCloud         | Valeurs détaillées actuelles non relevées                        | À vérifier en CI                                     |
+| 3   | Temps de réponse API p95 sous charge              | Efficacité de performance, Fiabilité | GET < 500 ms, POST < 800 ms     | Historique : GET 466 ms, POST 679 ms, 0 % d'erreur               | Non remesuré après pagination et limitation de débit |
+| 4   | Vulnérabilités par sévérité (dépendances + image) | Sécurité                             | 0 critique, 0 haute             | Rapports actuels non vérifiés                                    | À mesurer ; Trivy ignore les failles sans correctif  |
 
 ## 2. Indicateur 1 — Couverture de tests
 
 Mesure réalisée avec `npx jest --coverage` (API et worker) et `vitest run --coverage` (frontend).
 
-| Service                       | Tests           | Statements        | Branches        | Functions       | Lines             | Seuil bloquant |
-| ----------------------------- | --------------- | ----------------- | --------------- | --------------- | ----------------- | -------------- |
-| `collector-catalog-api`       | 22 (2 suites)   | 88,23 % (165/187) | 66,66 % (22/33) | 81,48 % (22/27) | 86,95 % (140/161) | Oui (Jest)     |
-| `collector-moderation-worker` | 12 (2 suites)   | 59,34 % (54/91)   | 72,72 % (16/22) | 76,92 % (10/13) | 63,63 % (49/77)   | Non            |
-| `collector-frontend`          | 17 (5 fichiers) | 83,13 % (355/427) | 87,62 % (85/97) | 62,50 % (15/24) | 83,13 % (355/427) | Non            |
+| Service                       | Tests           | Statements | Branches | Functions | Lines   | Seuil bloquant |
+| ----------------------------- | --------------- | ---------- | -------- | --------- | ------- | -------------- |
+| `collector-catalog-api`       | 27 (2 suites)   | 88,73 %    | 70 %     | 82,75 %   | 87,70 % | Oui (Jest)     |
+| `collector-moderation-worker` | 12 (2 suites)   | 59,34 %    | 72,72 %  | 76,92 %   | 63,63 % | Oui (Jest)     |
+| `collector-frontend`          | 19 (5 fichiers) | 83,55 %    | 80 %     | 78,57 %   | 85 %    | Oui (Vitest)   |
 
 Lecture :
 
 - L'API respecte tous ses seuils. Le seuil est bloquant en CI.
-- Le worker est sous le seuil de l'API : c'est un écart connu, à corriger dans le plan de remédiation (voir [plan de remédiation](06-plan-remediation-securite.md)).
-- Le frontend a une bonne couverture des lignes mais peu de fonctions testées (62,5 %).
+- Le worker respecte ses propres seuils, moins exigeants que ceux de l'API ; augmenter la couverture utile.
+- Les seuils frontend sont respectés ; `src/api.ts` n'est pas couvert dans cette mesure.
 
 ## 3. Indicateur 2 — Dette technique, duplication, complexité
 
 - Analyse SonarCloud branchée sur les pipelines (organisation `leopoldpetit`).
-- Quality Gate SonarCloud passé sur la PR `collector-catalog-api` #10 (seuil bloquant) et la PR `collector-moderation-worker` #3 (non bloquant).
+- Les anciens passages des PR API #10 et worker #3 sont historiques. Le workflow API attend le Quality Gate ; celui du worker ne l'attend pas explicitement.
 - Les métriques détaillées (dette en minutes, duplication en %, complexité cyclomatique, issues par sévérité) doivent être reportées depuis le tableau de bord SonarCloud au moment de la soutenance. Elles ne sont pas encore figées dans ce document.
 
 ## 4. Indicateur 3 — Temps de réponse API sous charge
 
-Test de charge k6 v2.3.0 sur le script `collector-infra/load-tests/articles.js`, cluster Minikube, via l'Ingress.
+Test historique k6 sur le script `collector-infra/load-tests/articles.js`, cluster Minikube, via l'Ingress. Il précède les changements de pagination et de limitation ; il ne valide pas les branches actuelles.
 
 | Scénario        | VUs | Endpoint         | p95 mesuré | Seuil    | Erreurs |
 | --------------- | --- | ---------------- | ---------- | -------- | ------- |
@@ -50,14 +50,14 @@ Test de charge k6 v2.3.0 sur le script `collector-infra/load-tests/articles.js`,
 
 Bilan : 9 173 requêtes, environ 83 requêtes par seconde, 0 % d'erreur. Environ 1 730 brouillons ont été créés pendant le test.
 
-Point d'attention : chaque `GET /articles` renvoie environ 360 Ko, car l'API ne pagine pas la liste. Le volume reçu est d'environ 2,7 Go sur le test. Le p95 reste sous le seuil, mais le volume est un risque de performance réel (voir le plan de remédiation).
+Point d'attention historique : environ 360 Ko par réponse sans pagination et 2,7 Go reçus. Une pagination et une limitation existent désormais dans le code, mais leur effet n'a pas été remesuré. Le script historique produit maintenant potentiellement des 429 ; définir un scénario adapté et mesurer les réponses métier.
 
 ## 5. Indicateur 4 — Vulnérabilités par sévérité
 
 Deux sources, toutes deux utilisées en CI :
 
-- **Dépendances npm** : `npm audit --omit=dev --audit-level=high`. Résultat sur les trois services : 0 vulnérabilité (critique, haute, modérée, faible).
-- **Images Docker** : Trivy avec `CRITICAL,HIGH` en `exit-code 1` via le workflow réutilisable `collector-infra/.github/workflows/reusable-lint-test-scan-build.yml`. Le binaire Trivy n'est pas installé en local ; les résultats à reporter sont ceux du dernier job CI réussi.
+- **Dépendances npm** : `npm audit --omit=dev --audit-level=high` est configuré. Un ancien relevé à zéro ne prouve pas l'état actuel.
+- **Images Docker** : Trivy avec `CRITICAL,HIGH` et `exit-code 1` dans le workflow réutilisable ; `ignore-unfixed: true` exclut les vulnérabilités sans correctif. Seule l'image amd64 construite localement est scannée avant publication multiarchitecture. Rapports et CI courante non vérifiés.
 
 Historique : le scan a détecté des failles sur l'image API (`node:22-alpine` : paquets système, dépendances npm embarquées dans npm). Elles ont été traitées : image de base mise à jour, `apk upgrade`, npm retiré de l'image d'exécution, Prisma CLI épinglé en `5.22.0`, utilisateur `node`.
 
@@ -66,6 +66,6 @@ Historique : le scan a détecté des failles sur l'image API (`node:22-alpine` :
 Chaque indicateur bloque une dérive précise avant qu'elle ne s'accumule :
 
 - **Couverture** : le seuil bloquant empêche la fusion de code non testé. Le code du POC reste modifiable sans régression invisible.
-- **SonarCloud** : la dette est visible à chaque PR, pas seulement en fin de projet.
+- **SonarCloud** : les données et le statut du Quality Gate restent à relever sur les révisions retenues.
 - **Performance** : le test de charge est reproductible et chiffré. Une régression de p95 est détectable avant la mise en production.
-- **Vulnérabilités** : un scan bloquant empêche d'empiler des CVE critiques ou hautes non traitées.
+- **Vulnérabilités** : le scan bloque selon ses filtres ; il ne prouve pas l'absence de CVE, notamment sans correctif.

@@ -1,5 +1,7 @@
 # Cartographie des compétences et plan de formation — Collector.shop
 
+> Cartographie et formation proposées, non évaluation individuelle vérifiée. Plusieurs écarts techniques de ce tableau sont historiques ; voir la [revue actuelle](07-revue-projet-et-evaluation.md) : pagination et rate limiting existent dans le code, et External Secrets / GCP Secret Manager sont configurés sans preuve de déploiement vérifiée.
+
 Ce document reprend la cartographie des compétences du plan général, indique la preuve de chaque compétence dans le POC, identifie les écarts et propose le plan de formation associé.
 
 ## 1. Cartographie
