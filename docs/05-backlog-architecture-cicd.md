@@ -1,5 +1,7 @@
 # Backlog, architecture et CI/CD — Collector.shop
 
+> Photographie en partie historique : les références GHCR, le déploiement manuel et les seuils de tests ne décrivent pas nécessairement les branches actuelles. Consulter la [revue du 2 décembre 2026](07-revue-projet-et-evaluation.md) pour les différences constatées, la configuration GCP et les preuves restant à réunir.
+
 Ce document présente l'état réel du backlog US1 à US9, l'architecture technique du POC et le pipeline CI/CD. Les schémas reflètent l'implémentation actuelle. Les écarts avec la cible du plan général sont signalés.
 
 ## 1. État du backlog
@@ -72,7 +74,7 @@ flowchart LR
     MQ -->|consomme| WORKER
     WORKER -->|article.validated / article.rejected| MQ
     MQ -->|consomme résultat| API
-    API --> PROM
+    ING --> PROM
     API --> LOKI
     WORKER --> LOKI
     PROM --> GRAF

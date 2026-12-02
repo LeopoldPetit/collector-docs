@@ -12,6 +12,11 @@ Ce repo centralise toute la documentation transverse qui n'appartient pas à un 
 - Protocole d'expérimentation bac à sable (RabbitMQ, Keycloak, Minikube)
 - Backlog complet et schémas d'architecture / CI/CD
 - Plan de remédiation sécurité (phase 3)
+- [Revue des six dépôts et matrice d'évaluation](docs/07-revue-projet-et-evaluation.md)
+
+La revue fait foi pour l'état des branches examinées le 2 décembre 2026.
+Les documents antérieurs peuvent contenir des mesures ou des descriptions historiques ;
+elles ne constituent pas une preuve du déploiement ou de la CI actuelle.
 
 ## Contexte du projet
 
@@ -27,6 +32,7 @@ Le prototype couvre : processus qualité (ISO 25010), pipeline CI/CD + tests, s�
 | [`collector-catalog-api`](https://github.com/LeopoldPetit/collector-catalog-api)             | API métier NestJS (articles, catégories, orchestration du contrôle)             |
 | [`collector-moderation-worker`](https://github.com/LeopoldPetit/collector-moderation-worker) | Worker de contrôle automatisé (consommateur RabbitMQ)                           |
 | [`collector-frontend`](https://github.com/LeopoldPetit/collector-frontend)                   | App React (catalogue public + espace vendeur)                                   |
+| [`collector-dashboard`](https://github.com/LeopoldPetit/collector-dashboard)                 | Dashboard générique et collecte de métriques Collector à raccorder              |
 | `collector-docs`                                                                             | Ce repo — livrables écrits                                                      |
 
 ## Les 3 phases du projet

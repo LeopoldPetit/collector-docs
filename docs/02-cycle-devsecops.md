@@ -1,5 +1,7 @@
 # Cycle de vie DevSecOps détaillé — Collector.shop
 
+> Description historique à recouper avec la [revue du 2 décembre 2026](07-revue-projet-et-evaluation.md). La CI distante, les protections de branches et le déploiement courant n'ont pas pu être vérifiés. Les mentions GHCR, Vault non intégré, absence de rate limiting, seuils et volumes de tests ci-dessous peuvent être dépassées.
+
 Ce document détaille, pour chaque étape du cycle de vie, les mesures de sécurité prévues dans le plan général, leur état réel dans le POC et les preuves associées.
 
 Statuts utilisés :
@@ -33,50 +35,50 @@ flowchart LR
 
 ### 2.2 Code
 
-| Mesure                                     | Statut  | Preuve ou écart                                                                                                    |
-| ------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Linting dans le pipeline                   | Réalisé | Workflow réutilisable `reusable-lint-test-scan-build.yml` appelé par les trois services.                           |
-| SAST avec règles de sécurité ESLint        | Partiel | Lint actif. Les règles de sécurité spécifiques ne sont pas démontrées dans ce POC.                                 |
-| Revue de code obligatoire via Pull Request | Réalisé | Une branche par étape, une PR par étape vers `main`, merge effectué après validation par le responsable du projet. |
-| Conventions de commit                      | Réalisé | Format `type(scope): description`, un commit par tâche du backlog.                                                 |
+| Mesure                                     | Statut     | Preuve ou écart                                                                              |
+| ------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------- |
+| Linting dans le pipeline                   | Partiel    | Le workflow utilise `npm run lint --if-present` ; le frontend ne définit pas de script lint. |
+| SAST avec règles de sécurité ESLint        | Partiel    | Lint actif. Les règles de sécurité spécifiques ne sont pas démontrées dans ce POC.           |
+| Revue de code obligatoire via Pull Request | À vérifier | Les protections et règles GitHub ne sont pas vérifiées dans cette revue.                     |
+| Conventions de commit                      | Réalisé    | Format `type(scope): description`, un commit par tâche du backlog.                           |
 
 ### 2.3 Build
 
-| Mesure                                                    | Statut  | Preuve ou écart                                                                                                                       |
-| --------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Scan des dépendances (SCA)                                | Réalisé | `npm audit --omit=dev --audit-level=high` bloquant. Résultat actuel : 0 vulnérabilité sur les trois services.                         |
-| Gestion des secrets : aucun secret en clair dans le dépôt | Réalisé | Fichiers `.env.example` seulement. Secrets de CI dans GitHub Actions (`SONAR_TOKEN`).                                                 |
-| Secrets via HashiCorp Vault                               | Partiel | Vault est présent dans `docker-compose.yml`. Les charts Helm ne l'utilisent pas encore : les secrets runtime sont injectés autrement. |
-| Image de base minimale et utilisateur non-root            | Réalisé | Image `node:22-alpine`, `apk upgrade`, npm retiré de l'image d'exécution, `USER node`.                                                |
+| Mesure                                         | Statut     | Preuve ou écart                                                                                                                  |
+| ---------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Scan des dépendances (SCA)                     | Configuré  | `npm audit --omit=dev --audit-level=high` est configuré ; résultat actuel non vérifié.                                           |
+| Gestion des secrets                            | À vérifier | Exemples de développement et External Secrets existent ; aucune conclusion exhaustive sur l'absence de secrets ni leur rotation. |
+| Secrets runtime                                | Partiel    | Vault est présent en développement ; External Secrets / GCP Secret Manager est configuré, sans preuve de déploiement vérifiée.   |
+| Image de base minimale et utilisateur non-root | Réalisé    | Image `node:22-alpine`, `apk upgrade`, npm retiré de l'image d'exécution, `USER node`.                                           |
 
 ### 2.4 Test
 
-| Mesure                                                              | Statut  | Preuve ou écart                                                                                                                              |
-| ------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests unitaires avec couverture                                     | Réalisé | API : 22 tests, worker : 12 tests, frontend : 17 tests. Seuils Jest sur l'API.                                                               |
-| Tests d'intégration                                                 | Réalisé | `articles.integration.spec.ts` : JWKS RSA local, vérification des 401 (sans token) et 403 (rôle acheteur).                                   |
-| Tests de non-régression sécurité                                    | Réalisé | Cas couverts dans le test d'intégration : accès non authentifié refusé, rôle insuffisant refusé, vendeur autorisé.                           |
-| Tests d'acceptation de bout en bout (Supertest sur le flux complet) | Partiel | Le flux est validé manuellement (API, RabbitMQ, worker, résultat). Il n'est pas encore automatisé dans la CI.                                |
-| Test de charge                                                      | Réalisé | Script k6 `collector-infra/load-tests/articles.js`, seuils p95 par endpoint. Voir [indicateurs qualité](01-indicateurs-qualite-iso25010.md). |
+| Mesure                                                              | Statut             | Preuve ou écart                                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests unitaires avec couverture                                     | Réalisé localement | API : 27 tests, worker : 12 tests, frontend : 19 tests. Seuils configurés pour les trois services.                                                        |
+| Tests d'intégration                                                 | Réalisé            | `articles.integration.spec.ts` : JWKS RSA local, vérification des 401 (sans token) et 403 (rôle acheteur).                                                |
+| Tests de non-régression sécurité                                    | Réalisé            | Cas couverts dans le test d'intégration : accès non authentifié refusé, rôle insuffisant refusé, vendeur autorisé.                                        |
+| Tests d'acceptation de bout en bout (Supertest sur le flux complet) | Partiel            | Le flux est validé manuellement (API, RabbitMQ, worker, résultat). Il n'est pas encore automatisé dans la CI.                                             |
+| Test de charge                                                      | Historique         | Script k6 et résultat ancien ; nouvelle mesure nécessaire après pagination et throttling. Voir [indicateurs qualité](01-indicateurs-qualite-iso25010.md). |
 
 ### 2.5 Release
 
-| Mesure                           | Statut      | Preuve ou écart                                                                                                         |
-| -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Scan de l'image Docker (Trivy)   | Réalisé     | Trivy `CRITICAL,HIGH` en `exit-code 1`. Action épinglée par SHA (`v0.36.0`) après l'incident de supply chain de 2026.   |
-| Publication de l'image dans GHCR | Réalisé     | `ghcr.io/leopoldpetit/collector-frontend`, `collector-catalog-api`, `collector-moderation-worker`. Tag = SHA du commit. |
-| Signature des images             | Non réalisé | Pas de signature (cosign) à ce stade.                                                                                   |
-| Changelog                        | Non réalisé | Pas de fichier de changelog généré. Les messages de commit suivent la convention pour un futur changelog automatique.   |
+| Mesure                         | Statut      | Preuve ou écart                                                                                                                        |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Scan de l'image Docker (Trivy) | Configuré   | Trivy `CRITICAL,HIGH`, `exit-code 1`, ignore les failles sans correctif ; scan amd64 uniquement avant nouveau build multiarchitecture. |
+| Publication de l'image         | Configurée  | Artifact Registry sur push `main`, puis promotion par tags. Publication et digest distants non vérifiés.                               |
+| Signature des images           | Non réalisé | Pas de signature (cosign) à ce stade.                                                                                                  |
+| Changelog                      | Non réalisé | Pas de fichier de changelog généré. Les messages de commit suivent la convention pour un futur changelog automatique.                  |
 
 ### 2.6 Deploy
 
-| Mesure                                 | Statut      | Preuve ou écart                                                                                                                                            |
-| -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Déploiement Helm sur Minikube          | Réalisé     | Chart générique `collector-service` et values par service.                                                                                                 |
-| Images tirées de GHCR par tag immuable | Réalisé     | `pullPolicy: IfNotPresent`, tag SHA. `imagePullSecrets` optionnel, les packages étant publics.                                                             |
-| HTTPS / TLS                            | Partiel     | Ingress NGINX exposé en HTTPS (`https://shop.localhost:8443`). Le `ClusterIssuer` cert-manager est fourni, mais les certificats Minikube sont auto-signés. |
-| Network policies                       | Non réalisé | Aucune `NetworkPolicy` dans les charts.                                                                                                                    |
-| Secrets injectés depuis Vault          | Non réalisé | Voir 2.3.                                                                                                                                                  |
+| Mesure             | Statut      | Preuve ou écart                                                                                                                                            |
+| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Déploiement Helm   | Configuré   | Chart générique et values par service validés statiquement ; déploiement courant non vérifié.                                                              |
+| Images par tag SHA | Configuré   | Les values pointent vers Artifact Registry ; correspondance avec les images exécutées non vérifiée.                                                        |
+| HTTPS / TLS        | Partiel     | Ingress NGINX exposé en HTTPS (`https://shop.localhost:8443`). Le `ClusterIssuer` cert-manager est fourni, mais les certificats Minikube sont auto-signés. |
+| Network policies   | Non réalisé | Aucune `NetworkPolicy` dans les charts.                                                                                                                    |
+| Secrets runtime    | Partiel     | External Secrets / GCP Secret Manager configuré ; fonctionnement courant non vérifié.                                                                      |
 
 ### 2.7 Operate
 
@@ -85,23 +87,17 @@ flowchart LR
 | Authentification et autorisation OIDC (Keycloak) | Réalisé     | Realm `collector-shop`, client public `collector-frontend`, rôles `vendeur` et `acheteur`. JWT vérifié côté API via JWKS (`jose`). |
 | Durée de vie des tokens                          | Réalisé     | Access token de 300 secondes.                                                                                                      |
 | Rotation des secrets                             | Non réalisé | Pas de rotation automatisée. Dépend de l'intégration Vault.                                                                        |
-| Rate limiting sur l'API publique                 | Non réalisé | Aucun throttling dans l'API ni dans l'Ingress.                                                                                     |
+| Rate limiting sur l'API                          | Partiel     | Throttling GET liste et POST présent et testé localement ; stockage local et environnement multi-réplicas à vérifier.              |
 
 ### 2.8 Monitor
 
-| Mesure                                                          | Statut      | Preuve ou écart                                                                         |
-| --------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| Logs centralisés (Loki)                                         | Réalisé     | Logs des pods consultables dans Grafana.                                                |
-| Métriques (Prometheus)                                          | Réalisé     | Métriques de l'Ingress NGINX (`nginx_ingress_controller_requests`, statuts 200 et 404). |
-| Dashboard Grafana                                               | Réalisé     | Datasources Loki et Prometheus, dashboard de base.                                      |
-| Alerting sur anomalies (pics de 5xx, échecs d'authentification) | Non réalisé | Pas de règle d'alerte démontrée.                                                        |
+| Mesure                                                          | Statut      | Preuve ou écart                                                                |
+| --------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| Logs centralisés (Loki)                                         | Configuré   | Configuration présente ; logs consultables selon les observations historiques. |
+| Métriques (Prometheus)                                          | Configuré   | Métriques Ingress documentées historiquement ; collecte actuelle non vérifiée. |
+| Dashboard Grafana                                               | Configuré   | Configuration et dashboard présents ; déploiement actuel non vérifié.          |
+| Alerting sur anomalies (pics de 5xx, échecs d'authentification) | Non réalisé | Pas de règle d'alerte démontrée.                                               |
 
 ## 3. Synthèse
 
-| Statut      | Nombre de mesures |
-| ----------- | ----------------- |
-| Réalisé     | 20                |
-| Partiel     | 5                 |
-| Non réalisé | 7                 |
-
-Les écarts (Vault, network policies, rate limiting, alerting, signature d'images, rotation des secrets) sont priorisés dans le [plan de remédiation sécurité](06-plan-remediation-securite.md).
+Les statuts et preuves à jour sont consolidés dans la [revue et son plan d'action](07-revue-projet-et-evaluation.md#5-plan-daction-priorisé).
