@@ -1,6 +1,6 @@
 # Protocole d'expérimentation bac à sable — RabbitMQ, Keycloak, Minikube
 
-> Ces résultats sont historiques et ne sont pas accompagnés ici des journaux, dates et versions permettant de les reproduire exactement. Le scénario A ne démontre ni l'absence générale de perte ni la fiabilité en cas de panne pendant le traitement : les consommateurs actuels utilisent l'acquittement automatique par défaut. Voir la [revue](07-revue-projet-et-evaluation.md).
+> Ces résultats sont historiques et ne sont pas accompagnés ici des journaux, dates et versions permettant de les reproduire exactement. Le scénario A ne démontre ni l'absence générale de perte ni la fiabilité en cas de panne pendant le traitement : les consommateurs actuels utilisent l'acquittement automatique par défaut. Les manifests actuels ciblent GCP et ne constituent pas une installation Minikube autonome. Voir la [revue](07-revue-projet-et-evaluation.md).
 
 Ce document décrit les expérimentations menées dans un environnement de bac à sable avant d'intégrer les briques au POC. Pour chaque expérimentation : l'hypothèse, le protocole, le résultat observé et la décision prise.
 
@@ -59,7 +59,7 @@ Le test d'intégration `articles.integration.spec.ts` reproduit ces cas avec une
 ### 2.4 Constats et décisions
 
 - Les utilisateurs de démonstration n'avaient ni `firstName` ni `lastName`. Keycloak refusait alors le login avec le message « Account is not fully set up ». Le fichier `realm/collector-shop-realm.json` a été corrigé.
-- La durée de vie des tokens est de 300 secondes. Le script k6 obtient un token dans `setup()` au début du test. Un test plus long que 300 secondes devrait renouveler ce token.
+- La durée de vie des tokens était rapportée à 300 secondes. Le script k6 obtient un token dans `setup()` sans renouvellement ; vérifier la durée effective avant toute nouvelle exécution.
 - Juste après `docker compose up`, l'endpoint de token peut renvoyer une réponse non JSON tant que Keycloak démarre. Il faut attendre avant de demander un token.
 
 ## 3. Expérimentation C — Minikube, Ingress et images Docker
@@ -85,7 +85,7 @@ Un cluster Minikube avec l'addon `ingress-nginx` peut tirer les images des trois
 
 ### 3.4 Décisions
 
-- Déploiement final : images GHCR par tag SHA, `pullPolicy: IfNotPresent`.
+- Décision historique : images GHCR par tag SHA, `pullPolicy: IfNotPresent`. Les values actuelles ciblent Artifact Registry ; images déployées à vérifier.
 - Le port-forward vers l'Ingress (`8443:443`) est fragile : il meurt quand le pod de l'Ingress redémarre. Il faut tuer le processus résiduel qui occupe le port avant de le relancer.
 - Les métriques de l'Ingress exigent `--enable-metrics=true` sur le contrôleur. Ce réglage est documenté dans le README d'infra.
 

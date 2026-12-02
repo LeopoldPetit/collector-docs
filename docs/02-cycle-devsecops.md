@@ -72,31 +72,31 @@ flowchart LR
 
 ### 2.6 Deploy
 
-| Mesure             | Statut      | Preuve ou écart                                                                                                                                            |
-| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Déploiement Helm   | Configuré   | Chart générique et values par service validés statiquement ; déploiement courant non vérifié.                                                              |
-| Images par tag SHA | Configuré   | Les values pointent vers Artifact Registry ; correspondance avec les images exécutées non vérifiée.                                                        |
-| HTTPS / TLS        | Partiel     | Ingress NGINX exposé en HTTPS (`https://shop.localhost:8443`). Le `ClusterIssuer` cert-manager est fourni, mais les certificats Minikube sont auto-signés. |
-| Network policies   | Non réalisé | Aucune `NetworkPolicy` dans les charts.                                                                                                                    |
-| Secrets runtime    | Partiel     | External Secrets / GCP Secret Manager configuré ; fonctionnement courant non vérifié.                                                                      |
+| Mesure             | Statut      | Preuve ou écart                                                                                          |
+| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------- |
+| Déploiement Helm   | Configuré   | Chart générique et values par service validés statiquement ; déploiement courant non vérifié.            |
+| Images par tag SHA | Configuré   | Les values pointent vers Artifact Registry ; correspondance avec les images exécutées non vérifiée.      |
+| HTTPS / TLS        | Configuré   | Ingress et émetteurs auto-signé / Let's Encrypt définis ; certificat et exposition actuels non vérifiés. |
+| Network policies   | Non réalisé | Aucune `NetworkPolicy` dans les charts.                                                                  |
+| Secrets runtime    | Partiel     | External Secrets / GCP Secret Manager configuré ; fonctionnement courant non vérifié.                    |
 
 ### 2.7 Operate
 
 | Mesure                                           | Statut      | Preuve ou écart                                                                                                                    |
 | ------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Authentification et autorisation OIDC (Keycloak) | Réalisé     | Realm `collector-shop`, client public `collector-frontend`, rôles `vendeur` et `acheteur`. JWT vérifié côté API via JWKS (`jose`). |
-| Durée de vie des tokens                          | Réalisé     | Access token de 300 secondes.                                                                                                      |
-| Rotation des secrets                             | Non réalisé | Pas de rotation automatisée. Dépend de l'intégration Vault.                                                                        |
+| Durée de vie des tokens                          | À vérifier  | Durée de 300 secondes rapportée historiquement ; configuration actuelle du realm à confirmer.                                      |
+| Rotation des secrets                             | Non réalisé | Pas de rotation automatisée démontrée ; External Secrets / Secret Manager est configuré mais son fonctionnement reste à vérifier.  |
 | Rate limiting sur l'API                          | Partiel     | Throttling GET liste et POST présent et testé localement ; stockage local et environnement multi-réplicas à vérifier.              |
 
 ### 2.8 Monitor
 
-| Mesure                                                          | Statut      | Preuve ou écart                                                                |
-| --------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------ |
-| Logs centralisés (Loki)                                         | Configuré   | Configuration présente ; logs consultables selon les observations historiques. |
-| Métriques (Prometheus)                                          | Configuré   | Métriques Ingress documentées historiquement ; collecte actuelle non vérifiée. |
-| Dashboard Grafana                                               | Configuré   | Configuration et dashboard présents ; déploiement actuel non vérifié.          |
-| Alerting sur anomalies (pics de 5xx, échecs d'authentification) | Non réalisé | Pas de règle d'alerte démontrée.                                               |
+| Mesure                                                          | Statut      | Preuve ou écart                                                                      |
+| --------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| Logs centralisés (Loki)                                         | Configuré   | Configuration présente ; logs consultables selon les observations historiques.       |
+| Métriques (Prometheus)                                          | Configuré   | Métriques Ingress documentées historiquement ; collecte actuelle non vérifiée.       |
+| Dashboard Grafana                                               | Configuré   | Requêtes de logs sur `default`, manifests GKE sur `collector` ; adapter et vérifier. |
+| Alerting sur anomalies (pics de 5xx, échecs d'authentification) | Non réalisé | Pas de règle d'alerte démontrée.                                                     |
 
 ## 3. Synthèse
 
