@@ -29,7 +29,7 @@ Un article soumis pendant que le worker de modération est arrêté reste en fil
 
 Les files sont déclarées `durable`, mais la durabilité de la file ne suffit pas : **les messages doivent aussi être publiés en `persistent: true`**. Ce réglage est appliqué dans l'API et dans le worker.
 
-Limite connue : l'insertion en base de l'article et la publication du message ne sont pas atomiques. Si l'API tombe entre les deux, l'article reste en brouillon sans message. Le pattern *transactional outbox* est repris dans le [plan de remédiation](06-plan-remediation-securite.md).
+Limite connue : l'insertion en base de l'article et la publication du message ne sont pas atomiques. Si l'API tombe entre les deux, l'article reste en brouillon sans message. Le pattern _transactional outbox_ est repris dans le [plan de remédiation](06-plan-remediation-securite.md).
 
 ## 2. Expérimentation B — Contrôle d'accès Keycloak et JWT
 
@@ -39,18 +39,18 @@ L'API accepte uniquement les JWT émis par le realm `collector-shop`, et réserv
 
 ### 2.2 Protocole
 
-1. Obtenir un token par le flux *Resource Owner Password Credentials* (client public `collector-frontend`, `directAccessGrantsEnabled: true`) pour les utilisateurs `vendeur-demo` et `acheteur-demo`.
+1. Obtenir un token par le flux _Resource Owner Password Credentials_ (client public `collector-frontend`, `directAccessGrantsEnabled: true`) pour les utilisateurs `vendeur-demo` et `acheteur-demo`.
 2. Appeler `GET /articles` sans token, puis avec token.
 3. Appeler `POST /articles` sans token, avec le token acheteur, puis avec le token vendeur.
 
 ### 2.3 Résultat
 
-| Appel | Attendu | Observé |
-|---|---|---|
-| `GET /articles` sans token | 200 (catalogue public) | 200 |
-| `POST /articles` sans token | 401 | 401 |
-| `POST /articles` avec token acheteur | 403 | 403 |
-| `POST /articles` avec token vendeur | 201 | 201 |
+| Appel                                | Attendu                | Observé |
+| ------------------------------------ | ---------------------- | ------- |
+| `GET /articles` sans token           | 200 (catalogue public) | 200     |
+| `POST /articles` sans token          | 401                    | 401     |
+| `POST /articles` avec token acheteur | 403                    | 403     |
+| `POST /articles` avec token vendeur  | 201                    | 201     |
 
 Le test d'intégration `articles.integration.spec.ts` reproduit ces cas avec une clé RSA locale et un JWKS simulé. Il s'exécute dans `npm test`.
 
@@ -89,11 +89,11 @@ Un cluster Minikube avec l'addon `ingress-nginx` peut tirer les images des trois
 
 ## 4. Synthèse
 
-| Expérimentation | Hypothèse validée | Ajustement retenu |
-|---|---|---|
-| A — RabbitMQ | Oui, avec condition | Messages persistants, outbox à prévoir |
-| B — Keycloak | Oui | Correction du realm, durée de token courte |
-| C — Minikube | Oui, avec contournements | Images GHCR par tag SHA, pull par l'hôte si besoin |
+| Expérimentation | Hypothèse validée        | Ajustement retenu                                  |
+| --------------- | ------------------------ | -------------------------------------------------- |
+| A — RabbitMQ    | Oui, avec condition      | Messages persistants, outbox à prévoir             |
+| B — Keycloak    | Oui                      | Correction du realm, durée de token courte         |
+| C — Minikube    | Oui, avec contournements | Images GHCR par tag SHA, pull par l'hôte si besoin |
 
 ## 5. Limites
 
