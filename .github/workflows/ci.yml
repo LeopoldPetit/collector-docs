@@ -1,0 +1,37 @@
+name: CI documentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: docs-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  documentation-check:
+    name: Documentation checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify required documents
+        run: |
+          test -f docs/01-indicateurs-qualite-iso25010.md
+          test -f docs/02-cycle-devsecops.md
+          test -f docs/03-competences-formation.md
+          test -f docs/04-protocole-experimentation.md
+          test -f docs/05-backlog-architecture-cicd.md
+          test -f docs/06-plan-remediation-securite.md
+
+      - name: Check Markdown formatting
+        run: npx --yes prettier@3.4.2 --check README.md "docs/*.md"

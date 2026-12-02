@@ -1,6 +1,6 @@
 # collector-docs
 
-Livrables écrits du projet **Collector.shop**, réalisé dans le cadre du bloc de compétences *"Superviser et assurer le développement des applications logicielles"*.
+Livrables écrits du projet **Collector.shop**, réalisé dans le cadre du bloc de compétences _"Superviser et assurer le développement des applications logicielles"_.
 
 ## Rôle dans le projet
 
@@ -15,28 +15,27 @@ Ce repo centralise toute la documentation transverse qui n'appartient pas à un 
 
 ## Contexte du projet
 
-**US mère** : *"Publication d'un article par un vendeur avec contrôle automatique avant mise en vente"*.
+**US mère** : _"Publication d'un article par un vendeur avec contrôle automatique avant mise en vente"_.
 
 Le prototype couvre : processus qualité (ISO 25010), pipeline CI/CD + tests, sécurité minimale, une fonctionnalité métier, et un plan de remédiation sécurité.
 
 ## Repos du projet
 
-| Repo | Contenu |
-|---|---|
-| [`collector-infra`](https://github.com/LeopoldPetit/collector-infra) | Docker Compose, charts Helm, workflows CI/CD réutilisables, Vault, cert-manager |
-| [`collector-catalog-api`](https://github.com/LeopoldPetit/collector-catalog-api) | API métier NestJS (articles, catégories, orchestration du contrôle) |
-| [`collector-moderation-worker`](https://github.com/LeopoldPetit/collector-moderation-worker) | Worker de contrôle automatisé (consommateur RabbitMQ) |
-| [`collector-frontend`](https://github.com/LeopoldPetit/collector-frontend) | App React (catalogue public + espace vendeur) |
-| `collector-docs` | Ce repo — livrables écrits |
-
+| Repo                                                                                         | Contenu                                                                         |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`collector-infra`](https://github.com/LeopoldPetit/collector-infra)                         | Docker Compose, charts Helm, workflows CI/CD réutilisables, Vault, cert-manager |
+| [`collector-catalog-api`](https://github.com/LeopoldPetit/collector-catalog-api)             | API métier NestJS (articles, catégories, orchestration du contrôle)             |
+| [`collector-moderation-worker`](https://github.com/LeopoldPetit/collector-moderation-worker) | Worker de contrôle automatisé (consommateur RabbitMQ)                           |
+| [`collector-frontend`](https://github.com/LeopoldPetit/collector-frontend)                   | App React (catalogue public + espace vendeur)                                   |
+| `collector-docs`                                                                             | Ce repo — livrables écrits                                                      |
 
 ## Les 3 phases du projet
 
-| Phase | Contenu | Repos concernés |
-|---|---|---|
-| Phase 1 — Structuration | Indicateurs qualité, cycle DevSecOps, schéma CI/CD, compétences/formation | `collector-docs`, `collector-infra` |
+| Phase                                 | Contenu                                                                                                          | Repos concernés                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Phase 1 — Structuration               | Indicateurs qualité, cycle DevSecOps, schéma CI/CD, compétences/formation                                        | `collector-docs`, `collector-infra`                                                             |
 | Phase 2 — Développement & déploiement | Backlog détaillé, archi technique, expérimentations, implémentation POC, pipeline CI/CD, sécurité, observabilité | `collector-infra`, `collector-catalog-api`, `collector-moderation-worker`, `collector-frontend` |
-| Phase 3 — Remédiation | Analyse des résultats de tests/métriques, vulnérabilités, plan de remédiation priorisé | `collector-docs` |
+| Phase 3 — Remédiation                 | Analyse des résultats de tests/métriques, vulnérabilités, plan de remédiation priorisé                           | `collector-docs`                                                                                |
 
 ## Livrable final
 
