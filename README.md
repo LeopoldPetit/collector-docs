@@ -13,6 +13,7 @@ Ce repo centralise toute la documentation transverse qui n'appartient pas à un 
 - Backlog complet et schémas d'architecture / CI/CD
 - Plan de remédiation sécurité (phase 3)
 - [Revue des six dépôts et matrice d'évaluation](docs/07-revue-projet-et-evaluation.md)
+- [Backlog, architecture et chaîne CI/CD configurée](docs/05-backlog-architecture-cicd.md)
 
 La revue fait foi pour l'état des branches examinées le 2 décembre 2026.
 Les documents antérieurs peuvent contenir des mesures ou des descriptions historiques ;

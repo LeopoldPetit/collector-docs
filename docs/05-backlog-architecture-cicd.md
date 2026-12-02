@@ -1,131 +1,120 @@
 # Backlog, architecture et CI/CD — Collector.shop
 
-> Photographie en partie historique : les références GHCR, le déploiement manuel et les seuils de tests ne décrivent pas nécessairement les branches actuelles. Consulter la [revue du 2 décembre 2026](07-revue-projet-et-evaluation.md) pour les différences constatées, la configuration GCP et les preuves restant à réunir.
+État du code examiné le 2 décembre 2026 : voir les commits et les résultats dans la [revue](07-revue-projet-et-evaluation.md). Les configurations ne prouvent pas le déploiement effectif.
 
-Ce document présente l'état réel du backlog US1 à US9, l'architecture technique du POC et le pipeline CI/CD. Les schémas reflètent l'implémentation actuelle. Les écarts avec la cible du plan général sont signalés.
+## 1. Backlog du prototype
 
-## 1. État du backlog
+| US  | Fonctionnalité et critères                                                                      | État                                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| US1 | Vendeur authentifié via Keycloak ; accès à la publication réservé au rôle vendeur.              | Connexion OIDC/PKCE et contrôle JWT implémentés ; création de compte autonome non démontrée.                  |
+| US2 | Soumission d'un article validé par l'API ; création en `DRAFT` et émission `article.submitted`. | Implémenté ; insertion et publication non atomiques, photos absentes, frais de port gratuits refusés.         |
+| US3 | Contrôle des champs et règles de modération ; émission d'un résultat avec motif.                | Implémenté et testé unitairement ; règles heuristiques, acquittement automatique des messages.                |
+| US4 | Mise à jour du statut et suivi vendeur.                                                         | Transition conditionnelle implémentée ; le détail d'un article non publié reste accessible sans autorisation. |
+| US5 | Catalogue public des articles publiés.                                                          | Implémenté avec pagination et limitation de débit ; mesures après changement à réaliser.                      |
+| US6 | Pipeline avec tests, analyse et scans.                                                          | Configuré ; preuves de CI courante et règles de protection non vérifiées.                                     |
+| US7 | Orchestration, exposition HTTPS et déploiement.                                                 | Chart Helm et manifests GKE présents ; déploiement et certificat non vérifiés.                                |
+| US8 | Logs et métriques consultables.                                                                 | Stack configurée ; collecte courante et dashboard à vérifier.                                                 |
+| US9 | Notifications selon les centres d'intérêt.                                                      | Hors périmètre du prototype ; évolution produit.                                                              |
 
-| #   | User story                                                            | Statut         | Réalisation                                                                                                                                                                               | Repos                                         |
-| --- | --------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| US1 | Connexion vendeur via Keycloak                                        | Partiel        | Connexion OIDC, redirection frontend, JWT vérifié par l'API. La création de compte en libre-service n'est pas implémentée : les comptes de démonstration sont préexistants dans le realm. | `collector-catalog-api`, `collector-frontend` |
-| US2 | Publication d'article (statut `draft`, événement `article.submitted`) | Réalisé        | `POST /articles` avec rôle `vendeur`, publication RabbitMQ persistante.                                                                                                                   | `collector-catalog-api`                       |
-| US3 | Contrôle automatique par le worker                                    | Réalisé        | Consommation de `article.submitted`, règles pures, publication de `article.validated` ou `article.rejected` avec motif. 12 tests unitaires.                                               | `collector-moderation-worker`                 |
-| US4 | Mise à jour du statut après contrôle                                  | Réalisé        | Consommation de `moderation-results` par l'API, transition idempotente depuis `DRAFT` ou `PENDING`. Suivi du statut dans le frontend (interrogation de `GET /articles/:id`).              | `collector-catalog-api`, `collector-frontend` |
-| US5 | Catalogue public                                                      | Réalisé        | `GET /articles?status=published` sans authentification, pagination par curseur (20 par défaut, 100 max) et chargement progressif dans le frontend.                                        | `collector-catalog-api`, `collector-frontend` |
-| US6 | Pipeline CI/CD avec tests et scans                                    | Partiel        | Lint, tests, scan Trivy et `npm audit` bloquants pour les trois services. Seuil de couverture bloquant sur l'API uniquement ; le worker a un job SonarCloud non bloquant.                 | les trois services                            |
-| US7 | Déploiement Minikube via Helm                                         | Réalisé        | Charts Helm, Ingress NGINX, accès HTTPS (`https://shop.localhost:8443`).                                                                                                                  | `collector-infra`                             |
-| US8 | Observabilité                                                         | Réalisé        | Grafana (datasources, dashboard), Loki pour les logs, Prometheus pour les métriques de l'Ingress.                                                                                         | `collector-infra`                             |
-| US9 | Notification selon centres d'intérêt (stretch)                        | Hors périmètre | Documenté comme évolution.                                                                                                                                                                | `collector-catalog-api`                       |
+Le parcours complet avec PostgreSQL, Keycloak et RabbitMQ réels reste à démontrer. Les tests d'intégration API utilisent des doubles pour la base, la messagerie et le JWKS.
 
-Étapes d'exécution : Étapes 0 à 10 du backlog réalisées. Étape 9 : PR `collector-catalog-api` #10 et `collector-moderation-worker` #3 vérifiées par les checks. Étape 10 : PR `collector-infra` #16 ouverte (tests de charge et synthèse). Étape 11 : le présent dépôt.
-
-## 2. Architecture technique
-
-### 2.1 Stack
-
-| Brique             | Choix retenu                                                    | Remarque                                                          |
-| ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| API métier         | NestJS, TypeScript, Prisma 5.22                                 | Conforme au plan                                                  |
-| Base de données    | PostgreSQL                                                      | Conforme au plan                                                  |
-| Messagerie         | RabbitMQ (files `moderation` et `moderation-results`, durables) | Conforme au plan                                                  |
-| Worker             | NestJS microservice RabbitMQ                                    | Conforme au plan                                                  |
-| Frontend           | React, Vite                                                     | Conforme au plan                                                  |
-| Authentification   | Keycloak (OIDC, JWT, JWKS)                                      | Conforme au plan                                                  |
-| Secrets            | Vault en docker-compose                                         | Non connecté aux services, voir le plan de remédiation            |
-| Reverse proxy, TLS | Ingress NGINX, cert-manager (`ClusterIssuer`)                   | Le plan prévoyait Traefik ou Ingress NGINX : Ingress NGINX retenu |
-| Observabilité      | Prometheus, Grafana, Loki                                       | Conforme au plan                                                  |
-| Qualité            | ESLint, SonarCloud, Jest                                        | Conforme au plan                                                  |
-| Scans              | Trivy, `npm audit`                                              | Conforme au plan                                                  |
-| Tests de charge    | k6                                                              | Conforme au plan                                                  |
-
-### 2.2 Schéma applicatif
+## 2. Architecture configurée
 
 ```mermaid
 flowchart LR
-    subgraph Client
-        FE["Frontend React<br/>catalogue et espace vendeur"]
+    U["Visiteur / vendeur"]
+    subgraph Edge["Entrée"]
+        ING["Ingress NGINX<br/>HTTPS / cert-manager"]
     end
-
-    subgraph Edge
-        ING["Ingress NGINX<br/>HTTPS"]
-        KC["Keycloak<br/>OIDC / JWT"]
+    subgraph K8S["Kubernetes : namespace collector"]
+        FE["Frontend React"]
+        KC["Keycloak<br/>OIDC"]
+        API["API NestJS<br/>Prisma"]
+        MQ["RabbitMQ"]
+        WK["Worker NestJS"]
+        JOB["Job migration Prisma"]
+        SEC["Secrets Kubernetes"]
     end
+    DB[("PostgreSQL externe<br/>Cloud SQL attendu")]
+    GSM["GCP Secret Manager"]
+    ESO["External Secrets<br/>Workload Identity"]
 
-    subgraph Domaine
-        API["collector-catalog-api<br/>NestJS"]
-        DB[(PostgreSQL)]
-        MQ[[RabbitMQ]]
-        WORKER["collector-moderation-worker<br/>contrôle automatique"]
-    end
-
-    subgraph Observabilite
-        PROM[Prometheus]
-        LOKI[Loki]
-        GRAF[Grafana]
-    end
-
-    FE -->|HTTPS| ING
+    U -->|HTTPS| ING
+    ING --> FE
     ING --> API
-    FE -->|login| KC
-    API -->|vérifie JWT via JWKS| KC
-    API --> DB
+    ING --> KC
+    FE -->|API / OIDC PKCE| ING
+    API -->|JWKS| KC
+    API -->|SQL| DB
+    KC -->|SQL| DB
     API -->|article.submitted| MQ
-    MQ -->|consomme| WORKER
-    WORKER -->|article.validated / article.rejected| MQ
-    MQ -->|consomme résultat| API
-    ING --> PROM
-    API --> LOKI
-    WORKER --> LOKI
-    PROM --> GRAF
-    LOKI --> GRAF
+    MQ --> WK
+    WK -->|résultat| MQ
+    MQ --> API
+    JOB -->|migration SQL| DB
+    GSM --> ESO --> SEC
+    SEC -.-> API
+    SEC -.-> WK
+    SEC -.-> KC
+    SEC -.-> MQ
+    SEC -.-> JOB
 ```
 
-### 2.3 Environnement d'exécution
+- Compose démarre uniquement les dépendances locales ; Vault y fonctionne en mode développement et n'est pas connecté aux applications.
+- Les values et manifests Kubernetes visent un projet GCP et des hôtes précis. Cloud SQL, réseau privé, registre, IAM et Workload Identity sont des prérequis extérieurs au dépôt ; ils ne sont pas provisionnés par ses manifests.
+- Les manifests actuels ne constituent pas une configuration Minikube prête à déployer. Le Job Helm installe Prisma depuis npm à l'exécution et nécessite donc un accès réseau.
+- Le contexte Kubernetes consulté lors de la revue pointait vers `cesi-projet-indiv`, mais les manifests visent `collector-project-516507` : confirmer le contexte et les droits avant toute action.
 
-- Cible : cluster Minikube local, un chart Helm générique `collector-service` avec un fichier de values par service.
-- Images : GHCR, tag = SHA du commit, `pullPolicy: IfNotPresent`.
-- Exposition : Ingress NGINX sur `api.localhost`, `shop.localhost`, `keycloak.localhost` et `grafana.localhost`.
-- Le déploiement reste local. Les consignes n'exigent pas une préproduction complète.
+### Observabilité
 
-## 3. Pipeline CI/CD
+```mermaid
+flowchart LR
+    ING["Ingress NGINX<br/>:10254"]
+    SM["ServiceMonitor"]
+    PROM["Prometheus"]
+    POD["Logs des pods"]
+    PT["Promtail"]
+    LOKI["Loki"]
+    GRAF["Grafana"]
+    PROM -->|scrape| SM --> ING
+    POD --> PT --> LOKI
+    GRAF -->|requêtes| PROM
+    GRAF -->|requêtes| LOKI
+```
 
-### 3.1 Pipeline par service (GitHub Actions)
+Le dashboard utilise les métriques Ingress et les logs ; il n'établit pas l'existence de métriques natives API/worker. Ses requêtes Loki ciblent `default`, alors que les manifests GKE utilisent `collector`. Grafana cible `grafana.localhost` avec un émetteur auto-signé. Adapter et vérifier ces éléments, les datasources et les cibles Prometheus. Les alertes par défaut et Alertmanager sont désactivés.
+
+## 3. CI/CD configurée
 
 ```mermaid
 flowchart TD
-    A["Push ou PR sur feature/*"] --> B["Lint"]
-    B --> C["Tests unitaires Jest ou Vitest<br/>+ couverture"]
-    C --> D["Analyse SonarCloud<br/>Quality Gate"]
-    D --> E["Build image Docker"]
-    E --> F["Scan Trivy CRITICAL,HIGH<br/>+ npm audit --omit=dev"]
-    F --> G{Seuils respectés ?}
-    G -- Non --> X["Pipeline en échec<br/>PR bloquée"]
-    G -- Oui --> H["Push image GHCR<br/>tag SHA"]
-    H --> I["Merge sur main"]
-    I --> J["Déploiement Helm<br/>sur Minikube"]
-    J --> K["Test de charge k6<br/>manuel"]
+    PR["PR ou push main"] --> T["Workflow infra @main<br/>npm ci, lint et tests si disponibles"]
+    T --> AUD["npm audit --omit=dev<br/>seuil high"]
+    AUD --> BUILD["Build amd64"]
+    BUILD --> SCAN["Trivy HIGH / CRITICAL<br/>ignore-unfixed"]
+    SCAN -->|push main| PUB["Build amd64 + arm64<br/>Artifact Registry : SHA et staging"]
+    SCAN -->|PR| END["Fin workflow réutilisable"]
+    PUB --> END
+    END --> SONAR["Sonar API / worker selon leur workflow"]
+    REL["Release publiée"] --> ENV["Environnement GitHub prod"]
+    ENV --> CHECK["Vérifier commit sur main<br/>et image du SHA"]
+    CHECK --> TAG["Tags prod et version<br/>sur le digest existant"]
+    TAG -.-> DEP["Déploiement Helm manuel<br/>non réalisé par le workflow"]
 ```
 
-Remarques :
+Les services appellent le workflow infra via `@main`, pas nécessairement la branche infra revue. Le lint et les tests utilisent `--if-present` ; le frontend ne définit pas de script lint. La publication sur `main` intervient avant le job Sonar de l'API. Trivy ignore les vulnérabilités sans correctif et scanne l'image amd64 locale avant un nouveau build multiarchitecture.
 
-- Le workflow est réutilisable : `collector-infra/.github/workflows/reusable-lint-test-scan-build.yml`, appelé avec `@main`.
-- Le test de charge n'est pas dans le pipeline. Il est lancé manuellement, car il demande un cluster en fonctionnement.
-- Le déploiement est une étape manuelle (`helm upgrade`) : il n'existe pas encore de job CD automatisé.
+Les values ciblent le dépôt Artifact Registry `docker`, tandis que le workflow utilise `collector` par défaut : vérifier les variables et les images réellement disponibles. La promotion ajoute des tags mais ne déploie pas l'application. Les protections de branche, les approbations et les résultats de CI distants restent à vérifier.
 
-### 3.2 Tests du pipeline
+## 4. Tests et preuves
 
-| Type                             | Où                                        | Volume                            |
-| -------------------------------- | ----------------------------------------- | --------------------------------- |
-| Unitaires                        | API, worker, frontend                     | 22, 12 et 17 tests                |
-| Intégration                      | API (JWKS local, accès protégé vs public) | Inclus dans les 22 tests de l'API |
-| Acceptation, flux de publication | Validé manuellement sur le cluster        | Pas encore automatisé             |
-| Charge                           | k6, `collector-infra/load-tests`          | 9 173 requêtes, 0 % d'erreur      |
+| Type               | Vérification locale du 2 décembre 2026                                                          | Limite                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tests automatiques | API : 27 tests, dont intégration ; worker : 12 ; frontend : 19.                                 | Résultats locaux sur les branches examinées ; preuves de CI à relever.                   |
+| Intégration        | API : tests HTTP, authentification et autorisation avec JWKS local.                             | Base et messagerie simulées ; pas de flux distribué complet.                             |
+| Infra              | `docker compose config --quiet`, `helm lint`, rendu des trois services et `k6 inspect` réussis. | Validation statique seulement, sans démarrage ni déploiement.                            |
+| Charge             | Ancien résultat : p95 GET 466 ms, POST 679 ms, 0 % d'erreur sur 9 173 requêtes.                 | Historique, avant pagination et throttling ; worker arrêté, résultats bruts à retrouver. |
 
-## 4. Écarts à traiter
+Avant soutenance : confirmer le bon contexte et les droits, collecter les runs CI et les rapports de scan, prouver TLS et au moins une collecte d'observabilité, démontrer acceptation/rejet et rejouer k6 sur un environnement isolé. Le script crée des articles, désactive la vérification TLS et peut produire des 429 avec les limites actuelles.
 
-- Vault non connecté aux services.
-- Pas de job CD automatisé.
-- Flux de publication pas encore couvert par un test d'acceptation automatisé dans la CI.
-
-Ces écarts sont repris dans le [plan de remédiation sécurité](06-plan-remediation-securite.md).
+La consigne ne pénalise pas l'absence de déploiement CI en préproduction ; la grille valorise néanmoins l'exécution en environnement managé ainsi que la démonstration de disponibilité et de montée en charge. Consulter la [matrice et le plan priorisé](07-revue-projet-et-evaluation.md).
