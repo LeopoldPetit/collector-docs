@@ -47,3 +47,21 @@ Le prototype couvre : processus qualité (ISO 25010), pipeline CI/CD + tests, s�
 ## Livrable final
 
 Soutenance individuelle (20 min de présentation + 15 min d'échange) devant jury.
+
+## Contrôles avant commit
+
+Installer Python 3 et [pipx](https://pipx.pypa.io/stable/installation/), puis,
+à la racine de ce clone :
+
+```bash
+pipx install pre-commit  # une seule fois
+pre-commit install
+pre-commit run --all-files  # contrôle manuel facultatif
+```
+
+Le hook contrôle automatiquement les fichiers indexés et bloque le commit en
+cas d'échec. Si un contrôle corrige un fichier, vérifier la correction,
+l'indexer avec `git add` et relancer le commit. Installer le hook dans chaque
+clone. Il vérifie les espaces, fins de fichier et de ligne, la syntaxe YAML,
+la taille des fichiers, les marqueurs de conflit et les clés privées ; il ne
+remplace pas les autres validations ni la CI.
